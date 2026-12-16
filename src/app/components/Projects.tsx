@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { HOME_PROJECT_COUNT, projectCode, projectHref, projectLive, projects } from "@/data/projects";
+import { HOME_PROJECT_COUNT, projectArticle, projectCode, projectHref, projectLive, projects } from "@/data/projects";
 import { DrawOnView } from "./DrawOnView";
 import { ArrowIcon, HookArrowIcon, OutArrowIcon, Underline } from "./ink";
 import { ProjectKindIcon } from "./ProjectKindIcon";
@@ -26,6 +26,7 @@ export const Projects = () => (
           const href = projectHref(project);
           // The name already goes to the code when there is no live site.
           const code = projectLive(project) ? projectCode(project) : null;
+          const article = projectArticle(project);
           const rest = project.question.replace(/^What if\s*/, "");
           const answer = (
             <span className="wi-answer">
@@ -83,6 +84,16 @@ export const Projects = () => (
                     {project.kind}
                   </span>
                   {project.inProgress && <span className="wi-status">In progress</span>}
+                  {article && (
+                    <a
+                      className="wi-code"
+                      href={article}
+                      aria-label={`Read the engineering write-up for ${project.title}`}
+                    >
+                      Article
+                      <OutArrowIcon className="wi-code-icon" />
+                    </a>
+                  )}
                   {code && (
                     <a
                       className="wi-code"

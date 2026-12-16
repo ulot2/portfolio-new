@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { type Project, projectCode, projectHref, projectLive } from "@/data/projects";
+import { type Project, projectArticle, projectCode, projectHref, projectLive } from "@/data/projects";
 import { HookArrowIcon, OutArrowIcon, Rule, Underline } from "./ink";
 import { ProjectKindIcon } from "./ProjectKindIcon";
 import { SketchShot } from "./SketchShot";
@@ -66,6 +66,7 @@ export const ProjectsCatalogue = ({ projects }: { projects: Project[] }) => {
           const href = projectHref(project);
           const live = projectLive(project);
           const code = projectCode(project);
+          const article = projectArticle(project);
           return (
             <li
               key={project.id}
@@ -122,6 +123,13 @@ export const ProjectsCatalogue = ({ projects }: { projects: Project[] }) => {
                       <span className="visually-hidden"> {project.title} (opens in a new tab)</span>
                     </a>
                   )}
+                  {article && (
+                    <a className="pj-action" href={article}>
+                      Article
+                      <OutArrowIcon className="pj-action-icon" />
+                      <span className="visually-hidden"> about building {project.title}</span>
+                    </a>
+                  )}
                   {code && (
                     <a className="pj-action" href={code} target="_blank" rel="noopener noreferrer">
                       Code
@@ -129,7 +137,7 @@ export const ProjectsCatalogue = ({ projects }: { projects: Project[] }) => {
                       <span className="visually-hidden"> for {project.title} on GitHub (opens in a new tab)</span>
                     </a>
                   )}
-                  {!live && !code && !project.inProgress && <span className="pj-private">Private</span>}
+                  {!live && !code && !article && !project.inProgress && <span className="pj-private">Private</span>}
                 </p>
               </div>
 

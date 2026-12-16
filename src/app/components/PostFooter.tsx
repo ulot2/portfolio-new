@@ -1,10 +1,9 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { PostMetadata } from "@/types/blog";
 import { SITE_URL } from "@/lib/site";
 import { SignOff } from "./SignOff";
-import { ArrowIcon, OutArrowIcon, Rule, Underline } from "./ink";
+import { ArrowIcon, NameMark, OutArrowIcon, Rule, Underline, WaveIcon } from "./ink";
 
 interface PostFooterProps {
   prevPost?: PostMetadata | null;
@@ -16,19 +15,33 @@ export const PostFooter = ({ prevPost, nextPost }: PostFooterProps) => {
     <footer className="ar-footer">
       <SignOff />
 
-      <div className="ar-author">
+      <aside className="ar-author" aria-label="About the author">
         <Rule className="ar-rule ar-rule-top" />
-        <Image src="/me.png" alt="" width={56} height={56} className="ar-author-photo" />
-        <div className="ar-author-copy">
-          <p className="ar-author-name">
-            Toluwalope Adegoke
-            <span className="ar-author-role">Software developer</span>
+
+        <div className="ar-author-placard">
+          <a href={SITE_URL} className="ar-author-mark-link" aria-label="Toluwalope Adegoke — home">
+            <NameMark className="ar-author-mark" />
+          </a>
+          <p className="ar-author-meta">
+            <span>Software developer</span>
+            <span>Lagos, Nigeria</span>
           </p>
+        </div>
+
+        <div className="ar-author-body">
           <p className="ar-author-bio">
-            Crafting thoughtful, high-performance web applications with Next.js, React, and TypeScript. Currently
-            building SoloStack.
+            I build web apps and small tools that solve real problems. Right now I&apos;m learning AI engineering.
           </p>
-          <p className="ar-author-links">
+
+          <nav className="ar-author-links" aria-label="Author links">
+            <a href={`${SITE_URL}/#contact`} className="ar-author-hi">
+              <WaveIcon className="ar-author-wave" />
+              <span className="ar-author-hi-text">
+                Say hi
+                <Underline className="ar-author-hi-underline" />
+              </span>
+            </a>
+
             <a href="https://x.com/Tolu_dev" target="_blank" rel="noopener noreferrer" className="ar-author-link">
               X<OutArrowIcon className="ar-author-icon" />
             </a>
@@ -36,13 +49,13 @@ export const PostFooter = ({ prevPost, nextPost }: PostFooterProps) => {
               GitHub
               <OutArrowIcon className="ar-author-icon" />
             </a>
-            <a href={`${SITE_URL}/#contact`} className="ar-author-link">
-              Get in touch
+            <a href={SITE_URL} className="ar-author-link">
+              Portfolio
               <ArrowIcon className="ar-author-icon ar-author-onward" />
             </a>
-          </p>
+          </nav>
         </div>
-      </div>
+      </aside>
 
       {(prevPost || nextPost) && (
         <nav className="ar-more" aria-label="More writing">
