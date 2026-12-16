@@ -1,3 +1,5 @@
+import { BLOG_URL } from "@/lib/site";
+
 export interface Project {
   id: number;
   title: string;
@@ -10,6 +12,8 @@ export interface Project {
   stack: string[];
   liveUrl: string;
   githubUrl: string;
+  /** Optional blog post slug on the portfolio explaining how it was built. */
+  articleSlug?: string;
   /** Set while a project is still being built; it then shows without a link if it has none. */
   inProgress?: boolean;
   /** A 1440×900 picture of the project, in public/projects/. */
@@ -19,6 +23,31 @@ export interface Project {
 }
 
 export const projects: Project[] = [
+  {
+    id: 10,
+    image: "/projects/secondlook.png",
+    title: "SecondLook",
+    question: "What if someone checked your application before you sent it?",
+    kind: "Web app",
+    description:
+      "Turns scholarship and grant instructions into a verified checklist, then checks your PDF and DOCX files locally on your device.",
+    stack: ["Next.js", "TypeScript", "Vercel AI SDK", "PDF.js", "Web Workers", "Cloudflare Pages"],
+    liveUrl: "https://getsecondlook.site",
+    // Private repo — the live site and write-up are the public entry points.
+    githubUrl: "#",
+    articleSlug: "building-secondlook-with-vercel-ai-sdk",
+  },
+  {
+    id: 2,
+    image: "/projects/solostack.png",
+    title: "SoloStack",
+    question: "What if African freelancers had one workspace?",
+    kind: "Web app",
+    description: "An all-in-one workspace for African freelancers.",
+    stack: ["Next.js", "Postgres", "Prisma", "Auth.js", "Inngest"],
+    liveUrl: "https://solostack.ng/",
+    githubUrl: "#",
+  },
   {
     id: 11,
     image: "/projects/nnkan-obe.png",
@@ -46,20 +75,6 @@ export const projects: Project[] = [
     githubUrl: "#",
   },
   {
-    id: 10,
-    image: "/projects/secondlook.png",
-    title: "SecondLook",
-    question: "What if someone checked your application before you sent it?",
-    kind: "Web app",
-    description:
-      "Checks scholarship application files against the instructions you give it: format, size, page and word counts, all on your own device.",
-    stack: ["Next.js", "TypeScript", "PDF.js", "Web Workers"],
-    liveUrl: "",
-    // Private repo, not deployed yet.
-    githubUrl: "#",
-    inProgress: true,
-  },
-  {
     id: 1,
     image: "/projects/cowrite.png",
     title: "cowrite",
@@ -70,17 +85,6 @@ export const projects: Project[] = [
     stack: ["React Router", "Yjs", "Cloudflare Workers", "Better Auth", "BlockNote"],
     liveUrl: "https://cowrite.tnuell.sbs",
     githubUrl: "https://github.com/ulot2/cowrite",
-  },
-  {
-    id: 2,
-    image: "/projects/solostack.png",
-    title: "SoloStack",
-    question: "What if African freelancers had one workspace?",
-    kind: "Web app",
-    description: "An all-in-one workspace for African freelancers.",
-    stack: ["Next.js", "Postgres", "Prisma", "Auth.js", "Inngest"],
-    liveUrl: "https://solostack.ng/",
-    githubUrl: "#",
   },
   {
     id: 3,
@@ -173,3 +177,7 @@ export const projectCode = (project: Project) => (isUrl(project.githubUrl) ? pro
 
 /** The live site, when there is one. */
 export const projectLive = (project: Project) => (isUrl(project.liveUrl) ? project.liveUrl : null);
+
+/** The companion blog post on the portfolio, when there is one. */
+export const projectArticle = (project: Project) =>
+  project.articleSlug ? `${BLOG_URL}/${project.articleSlug}` : null;

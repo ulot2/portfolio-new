@@ -3673,27 +3673,53 @@ p {
 }
 
 .prose-link {
-  color: var(--accent);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
   transition: color var(--transition-fast);
 }
 
+.prose-link-text {
+  position: relative;
+  display: inline-block;
+}
+
+.prose-link-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.16em;
+  width: 100%;
+  height: 0.3em;
+  color: var(--accent);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.prose-link-underline .ink-line {
+  stroke-width: 2.1;
+}
+
 .prose-link:hover {
-  color: var(--fg);
+  color: var(--accent);
 }
 
 .prose-link-icon {
   display: inline-block;
   width: 0.85em;
   height: 0.85em;
-  margin-left: 0.15em;
+  margin-left: 0.18em;
   vertical-align: -0.05em;
+  color: var(--accent);
+  transition: translate 220ms var(--ease-out);
 }
 
 .prose-link-icon .ink-line {
   stroke-width: 1.8;
+}
+
+.prose-link:hover .prose-link-icon {
+  translate: 2px -2px;
 }
 
 .prose-inline-code {
@@ -3711,39 +3737,81 @@ p {
   margin: 2rem 0;
   border: 1px solid var(--border2);
   background: var(--bg2);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
 }
 
 .code-block-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.25rem 0.5rem 0.25rem 1rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.75rem;
+  padding: 0.45rem 0.65rem 0.45rem 1rem;
+  background: color-mix(in srgb, var(--bg) 52%, var(--bg2));
+  border-bottom: 1px solid var(--border2);
   font-size: 0.75rem;
+}
+
+.code-block-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.code-block-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--blue);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.code-block-filename {
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .code-block-lang {
   font-family: var(--font-code);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--muted);
-  text-transform: lowercase;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  border: 1px solid var(--border2);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .code-copy-btn {
-  min-height: 2.25rem;
-  padding: 0 0.5rem;
-  border: none;
+  min-height: 1.9rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--muted);
   cursor: pointer;
-  transition: color var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .code-copy-btn:hover {
   color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  border-color: var(--border2);
 }
 
 .copy-status {
@@ -3753,13 +3821,13 @@ p {
 }
 
 .copy-status.copied {
-  color: var(--accent);
+  color: var(--teal);
 }
 
 .copy-icon,
 .toolbar-icon {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 0.9rem;
+  height: 0.9rem;
 }
 
 .copy-icon .ink-line,
@@ -3768,14 +3836,84 @@ p {
 }
 
 .code-block-content pre {
-  padding: 1.25rem;
+  padding: 0.85rem 0;
   overflow-x: auto;
   font-family: var(--font-code);
-  font-size: 0.85rem;
-  line-height: 1.65;
+  font-size: 0.84rem;
+  line-height: 1.7;
   color: var(--fg);
   margin: 0;
   scrollbar-width: thin;
+}
+
+.code-block-content code {
+  display: block;
+  min-width: max-content;
+}
+
+.code-line {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  padding-right: 1.25rem;
+  transition: background-color 120ms var(--ease-out);
+}
+
+.code-line:hover {
+  background: color-mix(in srgb, var(--fg) 3.5%, transparent);
+}
+
+.code-line-no {
+  user-select: none;
+  text-align: right;
+  padding-right: 1rem;
+  color: var(--muted);
+  opacity: 0.42;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-line-code {
+  white-space: pre;
+}
+
+/* Syntax tokens mapped onto the portfolio's own ink pens (works in both themes). */
+.tok-comment {
+  color: var(--muted);
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.tok-keyword {
+  color: var(--violet);
+}
+
+.tok-string {
+  color: var(--teal);
+}
+
+.tok-fn {
+  color: var(--blue);
+}
+
+.tok-tag {
+  color: var(--coral);
+}
+
+.tok-type {
+  color: var(--accent);
+}
+
+.tok-number {
+  color: var(--pink);
+}
+
+.tok-attr {
+  color: var(--fg);
+  opacity: 0.92;
+}
+
+.tok-punct {
+  color: var(--muted);
+  opacity: 0.72;
 }
 
 /* Callouts: an aside marked down the margin, with a small doodle for its kind. */
@@ -3884,68 +4022,143 @@ p {
   }
 }
 
+/* Colophon at the foot of an article: open ink on paper, matching the catalogue margin. */
 .ar-author {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 1.15rem;
-  padding: 2.25rem 0;
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: 1rem 2.25rem;
+  align-items: start;
+  padding: 2.5rem 0 2.75rem;
 }
 
-.ar-author-photo {
-  flex: none;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--bg2);
+.ar-author-placard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.1rem;
 }
 
-.ar-author-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.65rem;
-  font-size: 1rem;
-  font-weight: 600;
+.ar-author-mark-link {
+  display: inline-flex;
+  width: fit-content;
   color: var(--fg);
+  transition: color var(--transition-fast);
 }
 
-.ar-author-role {
-  font-size: 0.8125rem;
-  font-weight: 400;
+.ar-author-mark-link:hover {
+  color: var(--accent);
+}
+
+.ar-author-mark {
+  height: 1.55rem;
+  width: auto;
+  overflow: visible;
+}
+
+.ar-author-mark .ink-line {
+  stroke-width: 2.2;
+}
+
+.ar-author-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
   color: var(--muted);
+}
+
+.ar-author-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
 }
 
 .ar-author-bio {
-  max-width: 34rem;
-  margin-top: 0.35rem;
-  font-size: 0.9rem;
-  line-height: 1.65;
-  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.75;
+  color: var(--muted-subtle);
 }
 
 .ar-author-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.35rem;
-  margin-top: 0.25rem;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+
+.ar-author-hi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--fg);
+  transition: color var(--transition-fast);
+}
+
+.ar-author-wave {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--accent);
+  rotate: 8deg;
+  transform-origin: 35% 80%;
+  transition: rotate 260ms var(--ease-spring);
+}
+
+.ar-author-wave .ink-line {
+  stroke-width: 1.75;
+}
+
+.ar-author-hi-text {
+  position: relative;
+  display: inline-block;
+}
+
+.ar-author-hi-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.22em;
+  width: 100%;
+  height: 0.34em;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.ar-author-hi-underline .ink-line {
+  stroke-width: 2.2;
+}
+
+.ar-author-hi:hover {
+  color: var(--accent);
+}
+
+.ar-author-hi:hover .ar-author-wave {
+  rotate: 22deg;
+}
+
+.ar-author-hi:hover .ar-author-hi-underline {
+  opacity: 1;
 }
 
 .ar-author-link {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--fg);
+  color: var(--muted);
   transition: color var(--transition-fast);
 }
 
 .ar-author-icon {
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 0.85rem;
+  height: 0.85rem;
   color: var(--accent);
   transition: translate 220ms var(--ease-out);
 }
@@ -3955,7 +4168,7 @@ p {
 }
 
 .ar-author-link:hover {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .ar-author-link:hover .ar-author-icon {
@@ -3964,6 +4177,32 @@ p {
 
 .ar-author-link:hover .ar-author-onward {
   translate: 3px 0;
+}
+
+@media (max-width: 600px) {
+  .ar-author {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 2rem 0 2.25rem;
+  }
+
+  .ar-author-placard {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .ar-author-meta {
+    flex-direction: row;
+    gap: 0.45rem;
+  }
+
+  .ar-author-meta span + span::before {
+    content: "·";
+    margin-right: 0.45rem;
+  }
 }
 
 /* Earlier and later pieces, as two plain signposts. */

@@ -1,0 +1,219 @@
+---
+title: "My First Real Step Into AI Engineering: Building SecondLook with the Vercel AI SDK"
+description: "I took the Vercel Academy AI SDK course and used what I learned to build SecondLook. Here is how Invisible AI, streaming, Conversational AI, and AI Elements made the app better."
+date: "2026-12-16"
+tags: ["AI Engineering", "Vercel AI SDK", "Engineering", "SecondLook"]
+featured: true
+published: true
+---
+
+I just started learning AI engineering. Before this, I had only played around with prompts here and there, and I wanted to learn how to actually build AI into a real app properly.
+
+So I took the [Vercel Academy AI SDK course](https://vercel.com/academy/ai-sdk). Instead of stopping at the practice exercises, I took what I learned and built [SecondLook](https://getsecondlook.site) with it.
+
+[SecondLook](https://getsecondlook.site) is a web app that helps you check scholarship, fellowship, or grant files before you submit them. You give it the instructions for the application (things like page limits, word limits, font size, margins, and max file size), drop in your PDF or Word files, and it checks everything right inside your browser. Your actual files never leave your computer.
+
+Taking the course changed how I think about AI in apps. I used to think adding AI just meant putting a chat box on the screen. Now I see there is a lot more to it.
+
+Here is what I learned from the course, how I used it in [SecondLook](https://getsecondlook.site), and how it made the app work much better.
+
+## Invisible AI: Doing the Hard Work Quietly
+
+The first idea from the course that really stuck with me was **Invisible AI**.
+
+Invisible AI means the AI works in the background to make the user's life easier, without the user having to chat with a bot or figure out what to type.
+
+In [SecondLook](https://getsecondlook.site), the most annoying part for any applicant is reading a long, messy page of rules and turning it into a checklist. One line might say all files must be PDF under 5 MB. Another line might say the personal statement should be between 600 and 800 words, not counting references. Another might say two referees need to email their letters directly.
+
+With Invisible AI, the user does not talk to a chatbot at all. They just paste the instructions (or upload a screenshot of them) and click a button. In the background, I used `streamText` with `Output.object()` and a Zod schema so the model returns clean, structured data instead of a big block of text:
+
+```ts
+// functions/api/extract.ts
+const gateway = createGateway({ apiKey: env.AI_GATEWAY_API_KEY });
+
+const result = streamText({
+  model: gateway("google/gemini-2.5-flash"),
+  output: Output.object({ schema: extractionResultSchema }),
+  instructions: SYSTEM_PROMPT,
+  prompt: instructions,
+});
+```
+
+Because the response always comes back in the exact shape my app expects, [SecondLook](https://getsecondlook.site) can turn it straight into a real checklist with titles, word limits, page limits, formats, and quotes. And because the same function accepts images too, reading a screenshot of the instructions works the exact same way.
+
+<Callout type="info" title="Why this worked so well">
+People using [SecondLook](https://getsecondlook.site) do not want to have a long conversation with an AI. They just want to know if their CV is too long or if their PDF is too big. Putting AI quietly behind one button removed the hardest part of the process.
+</Callout>
+
+## Streaming Text (So the App Never Feels Stuck)
+
+One thing I learned quickly is how much **streaming** changes the way an app feels.
+
+Reading a full set of instructions takes a few seconds. If you wait for the whole answer to finish before showing anything on screen, the user just stares at a loading spinner and wonders if the app broke.
+
+With `streamText` on the backend and `useObject` on the frontend, [SecondLook](https://getsecondlook.site) shows each requirement as it comes in. You can watch the checklist build itself live, one item at a time.
+
+Once it finishes streaming, I do not just blindly trust what the model gave me. [SecondLook](https://getsecondlook.site) checks every quote the AI picked against the original text the user pasted, word for word, using a simple `indexOf` check. If a quote is not really in the text, [SecondLook](https://getsecondlook.site) flags it so the user knows to double-check it. And if the AI ever fails or the user runs out of monthly AI uses, [SecondLook](https://getsecondlook.site) falls back to my local pattern reader so the app still works.
+
+Streaming made the app feel fast. Checking the quotes made it feel safe to trust.
+
+## Conversational AI: Building the Checklist Copilot
+
+Once the checklist is built and your files are checked locally in the browser, tricky questions still come up. Sometimes the rules are unclear. For example, the instructions might say "500 words without references," while the local checker counted the whole document and saw 535 words.
+
+That is where the **Conversational AI** part of the course came in. I used `useChat` and `streamText` to build a small Checklist Copilot that lives in the corner of the app.
+
+A few things from the course made the Copilot actually helpful instead of just a generic chat box.
+
+First, I gave it clear system instructions and only the context it needs. Remember, [SecondLook](https://getsecondlook.site) never sends your PDF or Word files to any server, not even the file names. The Copilot only sees the pasted instructions, your current checklist, and short anonymized results like "3 pages" compared to "max 2 pages."
+
+Second, I used **tool calling** with multiple steps (`stepCountIs(5)`). I gave the Copilot a `searchInstructions` tool so if the pasted rules are long, it can search them on its own and pull out the exact wording before answering.
+
+Third, I made sure the Copilot never edits your checklist behind your back. In the AI SDK, `searchInstructions` has an `execute` function, so it runs automatically on the server. My three editing tools (`proposeRequirementUpdate`, `proposeAddRequirement`, and `proposeRemoveRequirement`) leave out `execute` on purpose:
+
+```ts
+// lib/ai-chat.ts
+export function createCopilotTools(instructions: string) {
+  return {
+    // Runs on its own to look up exact wording
+    searchInstructions: tool({
+      description: "Search pasted instructions for exact verbatim snippets.",
+      inputSchema: searchInstructionsInput,
+      outputSchema: searchInstructionsOutput,
+      execute: async ({ query }) => ({
+        matches: searchInstructionsPassages(instructions, query),
+      }),
+    }),
+    // Pauses and asks the user before changing anything
+    proposeRequirementUpdate: tool({
+      description: "Propose an edit to an existing checklist requirement.",
+      inputSchema: proposeRequirementUpdateInput,
+      outputSchema: toolDecisionOutput,
+    }),
+    proposeAddRequirement: tool({
+      description: "Propose adding a missing requirement to the checklist.",
+      inputSchema: proposeAddRequirementInput,
+      outputSchema: toolDecisionOutput,
+    }),
+    proposeRemoveRequirement: tool({
+      description: "Propose removing an optional or non-applicable requirement.",
+      inputSchema: proposeRemoveRequirementInput,
+      outputSchema: toolDecisionOutput,
+    }),
+  };
+}
+```
+
+When the Copilot wants to change a rule, it pauses and shows a card with the old value, the new value, and a badge showing if the quote was verified in the instructions. Nothing changes until you click **Apply change** or **Dismiss**.
+
+<Callout type="tip" title="Asking before changing things">
+Letting read-only tools run on their own while making edit tools wait for a click kept the user in full control. The Copilot can help investigate, but it can never mess up your checklist on its own.
+</Callout>
+
+## Using Vercel AI Elements for the Chat UI
+
+Building a chat UI from scratch is way harder than it looks. You have to handle auto-scrolling while text streams in (without fighting the user when they scroll up), render markdown cleanly while tokens are still arriving, show the model's reasoning without making the screen messy, and display tool calls so they actually make sense to normal people.
+
+That is where **Vercel AI Elements** helped a lot. They are ready-made React components built on top of `shadcn/ui`, specifically for AI apps, and you can style them to fit your own design.
+
+In [SecondLook](https://getsecondlook.site)'s Copilot, I used:
+
+- `Conversation`, `ConversationContent`, `ConversationEmptyState`, and `ConversationScrollButton` so scrolling just works out of the box.
+- `Message` and `MessageResponse` to render streaming replies cleanly, with copy buttons built in.
+- `Suggestions` and `PromptInput` so users get clickable starter questions based on whether their report has issues or not.
+- `Reasoning` to tuck the model's thinking inside a collapsible toggle, so you can open it if you want, or ignore it if you don't.
+- `Tool` (`ToolHeader` and `ToolContent`) to turn every search and proposed checklist edit into a clean card right inside the chat:
+
+```tsx
+// app/copilot.tsx
+<Message key={message.id} from={message.role}>
+  <MessageContent>
+    {message.parts.map((part, i) => {
+      if (part.type === "reasoning") {
+        return (
+          <Reasoning key={i} isStreaming={isStreamingReasoning}>
+            <ReasoningTrigger />
+            <ReasoningContent>{part.text}</ReasoningContent>
+          </Reasoning>
+        );
+      }
+
+      if (part.type === "text") {
+        return <MessageResponse key={i}>{part.text}</MessageResponse>;
+      }
+
+      if (part.type === "tool-proposeRequirementUpdate") {
+        return (
+          <Tool key={part.toolCallId} defaultOpen>
+            <ToolHeader type={part.type} state={part.state} title={`Edit · ${target?.title}`} />
+            <ToolContent>
+              {/* Shows the before/after change, quote badge, and Apply / Dismiss buttons */}
+            </ToolContent>
+          </Tool>
+        );
+      }
+    })}
+  </MessageContent>
+</Message>
+```
+
+Using AI Elements saved me days of building chat plumbing from scratch and immediately made the Copilot look like a real part of the app instead of a rough test page.
+
+## Switching from GPT-5 mini to Gemini 2.5 Flash
+
+I also routed everything through **Vercel AI Gateway** (`@ai-sdk/gateway`). That meant I could try different models with the exact same code.
+
+I started [SecondLook](https://getsecondlook.site) with `openai/gpt-5-mini`. It gave very accurate checklists, so I was happy with the quality at first. The problem was speed. Waiting around 20 seconds for instructions to finish reading just felt too slow.
+
+Instead of guessing which model would be better, I wrote a small test script (`scripts/eval-extract.ts`) with six real-world instruction cases and ran `openai/gpt-5-mini` and `google/gemini-2.5-flash` side by side through Vercel AI Gateway:
+
+<div className="prose-table-wrapper">
+  <table className="prose-table">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Rule Assertions</th>
+        <th>Verbatim Quotes</th>
+        <th>Avg Latency</th>
+        <th>Input Tokens</th>
+        <th>Output Tokens</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>openai/gpt-5-mini</code></td>
+        <td>11/11 (100%)</td>
+        <td>23/23 (100%)</td>
+        <td>20.2s</td>
+        <td>13,265</td>
+        <td>14,800</td>
+      </tr>
+      <tr>
+        <td><code>google/gemini-2.5-flash</code></td>
+        <td>11/11 (100%)</td>
+        <td>25/25 (100%)</td>
+        <td>4.7s</td>
+        <td>11,776</td>
+        <td>7,357</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+I was honestly surprised by how clear the numbers were. Both models got **100%** on every single rule check and **100%** on exact quotes. That told me my schema and prompt were solid.
+
+The big difference was speed and tokens. `google/gemini-2.5-flash` was **4.3× faster** (4.7 seconds on average instead of 20.2 seconds) and used **half the output tokens**, because GPT-5 mini was spending around 7,500 extra reasoning tokens just to build the structured object. On top of that, Gemini 2.5 Flash reads instruction screenshots natively.
+
+Switching production over to Gemini 2.5 Flash literally took changing one line of code in `/api/extract` and `/api/chat`.
+
+<Callout type="warning" title="One small bug I caught in production">
+After you click Apply or Dismiss on a Copilot card, `useChat` sends a quick follow-up request so the model can reply to your choice. At first, my monthly usage counter was going to charge users twice for one question. Checking if the last message already had a finished tool result fixed it right away.
+</Callout>
+
+## What I Learned from Building This
+
+Taking the [Vercel Academy course](https://vercel.com/academy/ai-sdk) and building [SecondLook](https://getsecondlook.site) right alongside it taught me way more than just reading documentation ever would have.
+
+The biggest takeaway for me is that good AI features do not have to be flashy. Starting with Invisible AI made the main flow way smoother. Streaming made it feel quick. Conversational AI with tool calling handled the tricky edge cases without taking control away from the user. Vercel AI Elements made the interface clean without me spending a week rebuilding chat components. And running a simple eval showed me I could make the app more than 4× faster just by switching models.
+
+I am still early in my AI engineering journey, and there is a lot more I want to learn. But building [SecondLook](https://getsecondlook.site) made the whole space feel much less mysterious, and way more fun to build with.

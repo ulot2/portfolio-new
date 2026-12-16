@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { MarginLine, OutArrowIcon, Rule } from "./ink";
+import { MarginLine, OutArrowIcon, Rule, Underline } from "./ink";
 import { CodeBlock } from "./CodeBlock";
 import { Callout } from "./Callout";
 
@@ -76,7 +76,10 @@ export const mdxComponents = {
     if (isInternal) {
       return (
         <Link href={href} className="prose-link" {...props}>
-          {children}
+          <span className="prose-link-text">
+            {children}
+            <Underline className="prose-link-underline" />
+          </span>
         </Link>
       );
     }
@@ -88,7 +91,10 @@ export const mdxComponents = {
         className="prose-link prose-external-link"
         {...props}
       >
-        {children}
+        <span className="prose-link-text">
+          {children}
+          <Underline className="prose-link-underline" />
+        </span>
         <OutArrowIcon className="prose-link-icon" />
       </a>
     );
